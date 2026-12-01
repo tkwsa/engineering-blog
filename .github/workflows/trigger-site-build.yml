@@ -16,6 +16,8 @@ jobs:
   trigger:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Deploy Hook の URL は production environment の secret に置いている
+    environment: production
     steps:
       - name: Call Cloudflare Pages deploy hook
         env:
