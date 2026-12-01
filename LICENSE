@@ -1,10 +1,5 @@
 MIT License
 
-This license applies only to the source code snippets contained in the
-articles and books in this repository. The text, images, and other
-non-code content are not covered by this license; all rights to them are
-reserved by the author.
-
 Copyright (c) 2026 tkwsa
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -24,3 +19,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Scope of the above license (not part of the license notice):
+
+The license above applies only to the source code snippets written by the
+author and contained in the articles and books in this repository. The text,
+images, and other non-code content are not covered by it; all rights to them
+are reserved by the author. Code, text, or images quoted from third parties
+with a stated source remain under their original licenses and rights holders.
