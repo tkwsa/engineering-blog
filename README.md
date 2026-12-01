@@ -24,3 +24,8 @@ pnpm preview       # ローカルでプレビュー
 ```
 
 記事の frontmatter で `published: true` にして Zenn に登録した同期ブランチ（`main`）に反映すると Zenn に公開される。
+
+## ライセンス
+
+- 記事・本の本文、画像などコード以外のコンテンツ: 著作権は著者に帰属する（All rights reserved）。転載・翻訳は事前に連絡してほしい
+- 記事・本に含まれるコード片: [MIT License](LICENSE)
