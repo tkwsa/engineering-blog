@@ -1,0 +1,21 @@
+{
+  "name": "engineering-blog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "zenn preview",
+    "new:article": "zenn new:article",
+    "new:book": "zenn new:book"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.25.1",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.25.1",
+  "devDependencies": {
+    "zenn-cli": "^0.5.18"
+  }
+}

@@ -1,0 +1,24 @@
+# engineering-blog
+
+技術記事の原稿を管理するリポジトリ。公開先ごとに置き場所を分ける。
+
+## 構成と公開先
+
+| パス | 公開先 | 言語 | 備考 |
+|---|---|---|---|
+| `articles/` | [Zenn](https://zenn.dev/) | 日本語 | Zenn の GitHub 連携で同期 |
+| `books/` | Zenn | 日本語 | 本（`books/{slug}/config.yaml` + チャプター） |
+| `images/` | Zenn | - | 記事からは `/images/...` で参照 |
+| `devto/articles/` | [DEV Community](https://dev.to/) | 英語 | 投稿方法は別途決める |
+
+Zenn の GitHub 連携は `articles/` と `books/` がリポジトリのルートにある前提のため、Zenn 用はルートに置き、それ以外の公開先はサブディレクトリに分ける。
+
+## 使い方
+
+```bash
+pnpm install
+pnpm new:article   # Zenn の記事を作成
+pnpm preview       # ローカルでプレビュー
+```
+
+記事の frontmatter で `published: true` にして Zenn に登録した同期ブランチ（`main`）に反映すると Zenn に公開される。
