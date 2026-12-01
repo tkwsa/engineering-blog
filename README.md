@@ -15,6 +15,8 @@ Zenn の GitHub 連携は `articles/` と `books/` がリポジトリのルー�
 
 ## 使い方
 
+Node.js 22.12.0 以上（zenn-cli の要件）と pnpm が必要。
+
 ```bash
 pnpm install
 pnpm new:article   # Zenn の記事を作成
