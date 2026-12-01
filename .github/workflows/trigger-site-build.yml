@@ -1,0 +1,26 @@
+name: Trigger tkwsa.dev build
+
+# 記事を追加・更新したら tkwsa.dev（Cloudflare Pages）を再ビルドする
+on:
+  push:
+    branches: [main]
+    paths:
+      - "articles/**"
+      - "notes/**"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call Cloudflare Pages deploy hook
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::secret CLOUDFLARE_PAGES_DEPLOY_HOOK_URL が未設定"
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
