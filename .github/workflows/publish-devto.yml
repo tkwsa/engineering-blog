@@ -30,9 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # 変更ファイルの一覧と変更前のタイトルを git から読むため履歴を取る（中身は必要な分だけ）
+          # 変更ファイルの一覧と変更前のタイトルを git から読むため履歴を取る
           fetch-depth: 0
-          filter: blob:none
           persist-credentials: false
 
       - uses: actions/setup-node@v4
@@ -51,7 +50,8 @@ jobs:
             node scripts/publish-devto.mjs
             exit 0
           fi
-          files=$(git diff --name-only --diff-filter=AM "$BEFORE_SHA" "$GITHUB_SHA" -- 'devto/articles/*.md')
+          # リネームも新しいパスの追加として拾う
+          files=$(git diff --no-renames --name-only --diff-filter=AM "$BEFORE_SHA" "$GITHUB_SHA" -- 'devto/articles/*.md')
           if [ -z "$files" ]; then
             echo "変更された記事なし"
             exit 0
