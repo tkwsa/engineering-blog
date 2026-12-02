@@ -30,6 +30,10 @@ const beforeSha = process.env.BEFORE_SHA ?? "";
 if (apiKey === "") {
   throw new Error("DEV_API_KEY が未設定");
 }
+if (beforeSha !== "") {
+  // コミット自体が無いとファイルごとの存在確認がすべて「無い」になり、照合されずに新規作成に進む
+  execFileSync("git", ["cat-file", "-e", `${beforeSha}^{commit}`], { stdio: "inherit" });
+}
 
 /**
  * 先頭の frontmatter から、トップレベルの1行スカラー値だけを読む。
@@ -67,7 +71,8 @@ function unquote(value) {
   if (value.startsWith("'") && value.endsWith("'") && value.length >= 2) {
     return value.slice(1, -1).replaceAll("''", "'");
   }
-  if (/^[|>]/.test(value) || /\s#/.test(value)) {
+  // ブロック記法・アンカー・タグ・フロー記法・コメントは YAML として別の値になりうる
+  if (/^[|>&!*[{%@`]/.test(value) || /\s#/.test(value)) {
     throw new Error(`frontmatter の値を読めない (${value})。1行で書き、必要ならクォートする`);
   }
   return value;
@@ -86,7 +91,8 @@ function readFrontmatter(file, source) {
 }
 
 /**
- * BEFORE_SHA 時点のタイトル。ファイルが無かった・読めないときは null。
+ * BEFORE_SHA 時点のタイトル。その時点にファイルが無ければ null。
+ * 読めないだけのとき（取得失敗など）に null を返すと新規作成に進んで二重投稿になるので、そこは例外にする。
  * @param {string} file
  * @returns {string | null}
  */
@@ -94,15 +100,14 @@ function readTitleBefore(file) {
   if (beforeSha === "") {
     return null;
   }
+  const object = `${beforeSha}:${file}`;
   try {
-    const source = execFileSync("git", ["show", `${beforeSha}:${file}`], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-    return parseFrontmatter(source)?.data.title ?? null;
+    execFileSync("git", ["cat-file", "-e", object], { stdio: "ignore" });
   } catch {
     return null;
   }
+  const source = execFileSync("git", ["show", object], { encoding: "utf8" });
+  return readFrontmatter(file, source)?.data.title ?? null;
 }
 
 /**
