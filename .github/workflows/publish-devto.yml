@@ -1,0 +1,74 @@
+name: Publish to DEV Community
+
+# devto/articles/ の記事を DEV Community に作成・更新する
+on:
+  push:
+    branches: [main]
+    paths:
+      - "devto/articles/**.md"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "API を叩かず、対象ファイルと処理内容だけ出す"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# 同時に走ると同じ記事を二重に作成しうるので直列にする
+concurrency:
+  group: publish-devto
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # API キーは production environment（main 限定）の secret に置く
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: List changed articles
+        id: changed
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          files=$(git diff --name-only --diff-filter=AM "$BEFORE" "$AFTER" -- 'devto/articles/*.md')
+          {
+            echo "files<<EOF"
+            echo "$files"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "changed: ${files:-(none)}"
+
+      - name: Publish
+        if: github.event_name == 'workflow_dispatch' || steps.changed.outputs.files != ''
+        env:
+          DEV_API_KEY: ${{ secrets.DEV_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          CHANGED_FILES: ${{ steps.changed.outputs.files }}
+        run: |
+          set -euo pipefail
+          if [ "$DRY_RUN" != "1" ] && [ -z "$DEV_API_KEY" ]; then
+            echo "::error::secret DEV_API_KEY が未設定"
+            exit 1
+          fi
+          # push では変更ファイルだけ、手動実行では全ファイルを対象にする
+          mapfile -t files <<< "$CHANGED_FILES"
+          if [ -n "${files[0]}" ]; then
+            node scripts/publish-devto.mjs "${files[@]}"
+          else
+            node scripts/publish-devto.mjs
+          fi
