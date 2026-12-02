@@ -2,15 +2,20 @@
 //
 // 使い方: node scripts/publish-devto.mjs [file ...]
 //   引数なしなら devto/articles/ の全ファイルを対象にする。
-//   環境変数 DEV_API_KEY が必要。DRY_RUN=1 なら作成・更新はせず、何をするかだけ出す。
-//   DRY_RUN でもキーがあれば記事一覧を読んで照合する（キーが無ければ照合を省く）。
+//   環境変数:
+//     DEV_API_KEY  必須
+//     DRY_RUN=1    作成・更新はせず、何をするかだけ出す（記事一覧の取得はする）
+//     BEFORE_SHA   push 前のコミット。タイトルを変えたファイルを、変更前のタイトルでも照合する
 //
 // 記事の対応づけ:
 //   - frontmatter に devto_id があればその記事を更新する
-//   - 無ければ DEV 上の自分の記事（下書き含む）から同じタイトルを探し、あれば更新、無ければ作成する
+//   - 無ければ DEV 上の自分の記事（下書き含む）から同じタイトルを探す。
+//     見つからず BEFORE_SHA 時点のタイトルと違えば、変更前のタイトルでも探す。あれば更新、無ければ作成する
 //   - published: true のファイルだけ扱う。それ以外はスキップする
+import { execFileSync } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const API_BASE = "https://dev.to/api";
 const ARTICLES_DIR = "devto/articles";
@@ -20,13 +25,14 @@ const MAX_RETRIES = 3;
 
 const apiKey = process.env.DEV_API_KEY ?? "";
 const isDryRun = process.env.DRY_RUN === "1";
+const beforeSha = process.env.BEFORE_SHA ?? "";
 
-if (!isDryRun && apiKey === "") {
+if (apiKey === "") {
   throw new Error("DEV_API_KEY が未設定");
 }
 
 /**
- * 先頭の frontmatter から、トップレベルのスカラー値だけを読む。
+ * 先頭の frontmatter から、トップレベルの1行スカラー値だけを読む。
  * DEV に渡す本文は書き換えないので、ここで読むのは照合と判定に使うキーだけでよい。
  * @param {string} source
  * @returns {{ data: Record<string, string>, frontmatterLines: string[], body: string } | null}
@@ -49,15 +55,54 @@ function parseFrontmatter(source) {
   return { data, frontmatterLines, body: source.slice(match[0].length) };
 }
 
-/** @param {string} value */
+/**
+ * 照合キーを DEV（本物の YAML パーサ）と違う値に読むと二重投稿になるので、
+ * この簡易パーサで確実に読めない書き方は通さずにエラーにする。
+ * @param {string} value
+ */
 function unquote(value) {
-  if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
+  if (value.startsWith('"')) {
     return JSON.parse(value);
   }
   if (value.startsWith("'") && value.endsWith("'") && value.length >= 2) {
     return value.slice(1, -1).replaceAll("''", "'");
   }
+  if (/^[|>]/.test(value) || /\s#/.test(value)) {
+    throw new Error(`frontmatter の値を読めない (${value})。1行で書き、必要ならクォートする`);
+  }
   return value;
+}
+
+/**
+ * @param {string} file
+ * @param {string} source
+ */
+function readFrontmatter(file, source) {
+  try {
+    return parseFrontmatter(source);
+  } catch (error) {
+    throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
+ * BEFORE_SHA 時点のタイトル。ファイルが無かった・読めないときは null。
+ * @param {string} file
+ * @returns {string | null}
+ */
+function readTitleBefore(file) {
+  if (beforeSha === "") {
+    return null;
+  }
+  try {
+    const source = execFileSync("git", ["show", `${beforeSha}:${file}`], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return parseFrontmatter(source)?.data.title ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -68,11 +113,6 @@ function unquote(value) {
 function buildBodyMarkdown(frontmatterLines, body) {
   const lines = frontmatterLines.filter((line) => !/^devto_id:/.test(line));
   return `---\n${lines.join("\n")}\n---\n${body}`;
-}
-
-/** @param {number} ms */
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -126,6 +166,22 @@ async function fetchOwnArticleIdsByTitle() {
   }
 }
 
+/**
+ * @param {Map<string, number[]>} idsByTitle
+ * @param {string} file
+ * @param {string} title
+ * @returns {number | null}
+ */
+function findIdByTitle(idsByTitle, file, title) {
+  const ids = idsByTitle.get(title) ?? [];
+  if (ids.length > 1) {
+    throw new Error(
+      `${file}: DEV に同じタイトルの記事が複数ある (${ids.join(", ")})。frontmatter に devto_id を書いて対象を決める`,
+    );
+  }
+  return ids[0] ?? null;
+}
+
 async function listTargetFiles() {
   const args = process.argv.slice(2);
   if (args.length > 0) {
@@ -141,7 +197,7 @@ async function main() {
   const targets = [];
 
   for (const file of files) {
-    const parsed = parseFrontmatter(await readFile(file, "utf8"));
+    const parsed = readFrontmatter(file, await readFile(file, "utf8"));
     if (parsed === null) {
       throw new Error(`${file}: frontmatter が無い`);
     }
@@ -170,26 +226,25 @@ async function main() {
     return;
   }
 
-  const needsLookup = targets.some((target) => target.devtoId === null);
-  const idsByTitle = needsLookup && apiKey !== "" ? await fetchOwnArticleIdsByTitle() : new Map();
+  const idsByTitle = targets.some((target) => target.devtoId === null)
+    ? await fetchOwnArticleIdsByTitle()
+    : new Map();
 
   for (const [index, target] of targets.entries()) {
-    let articleId = target.devtoId;
+    let articleId = target.devtoId ?? findIdByTitle(idsByTitle, target.file, target.title);
     if (articleId === null) {
-      const ids = idsByTitle.get(target.title) ?? [];
-      if (ids.length > 1) {
-        throw new Error(
-          `${target.file}: DEV に同じタイトルの記事が複数ある (${ids.join(", ")})。frontmatter に devto_id を書いて対象を決める`,
-        );
+      const titleBefore = readTitleBefore(target.file);
+      if (titleBefore !== null && titleBefore !== target.title) {
+        articleId = findIdByTitle(idsByTitle, target.file, titleBefore);
       }
-      articleId = ids[0] ?? null;
     }
 
-    const article = { body_markdown: target.bodyMarkdown };
+    const [method, pathname, verb] =
+      articleId === null
+        ? ["POST", "/articles", "create"]
+        : ["PUT", `/articles/${articleId}`, `update ${articleId}`];
     if (isDryRun) {
-      const lookupNote = apiKey === "" && target.devtoId === null ? " (キーが無いので照合を省略)" : "";
-      const action = articleId === null ? `create${lookupNote}` : `update ${articleId}`;
-      console.log(`[dry-run] ${action}: ${target.file}`);
+      console.log(`[dry-run] ${verb}: ${target.file}`);
       continue;
     }
     if (index > 0) {
@@ -197,15 +252,11 @@ async function main() {
     }
 
     /** @type {{ id: number, url: string }} */
-    const result =
-      articleId === null
-        ? await request("/articles", { method: "POST", body: JSON.stringify({ article }) })
-        : await request(`/articles/${articleId}`, {
-            method: "PUT",
-            body: JSON.stringify({ article }),
-          });
-    const action = articleId === null ? "created" : "updated";
-    console.log(`${action} ${result.id} ${result.url} <- ${target.file}`);
+    const result = await request(pathname, {
+      method,
+      body: JSON.stringify({ article: { body_markdown: target.bodyMarkdown } }),
+    });
+    console.log(`${verb === "create" ? "created" : "updated"} ${result.id} ${result.url} <- ${target.file}`);
     if (articleId === null) {
       idsByTitle.set(target.title, [result.id]);
     }
