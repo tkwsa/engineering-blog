@@ -30,45 +30,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # 変更ファイルの一覧と変更前のタイトルを git から読むため履歴を取る（中身は必要な分だけ）
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: List changed articles
-        id: changed
-        if: github.event_name == 'push'
-        env:
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          files=$(git diff --name-only --diff-filter=AM "$BEFORE" "$AFTER" -- 'devto/articles/*.md')
-          {
-            echo "files<<EOF"
-            echo "$files"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          echo "changed: ${files:-(none)}"
-
       - name: Publish
-        if: github.event_name == 'workflow_dispatch' || steps.changed.outputs.files != ''
         env:
           DEV_API_KEY: ${{ secrets.DEV_API_KEY }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
-          CHANGED_FILES: ${{ steps.changed.outputs.files }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "$DRY_RUN" != "1" ] && [ -z "$DEV_API_KEY" ]; then
-            echo "::error::secret DEV_API_KEY が未設定"
-            exit 1
-          fi
-          # push では変更ファイルだけ、手動実行では全ファイルを対象にする
-          mapfile -t files <<< "$CHANGED_FILES"
-          if [ -n "${files[0]}" ]; then
-            node scripts/publish-devto.mjs "${files[@]}"
-          else
+          # 手動実行では全ファイル、push では変更されたファイルだけを対象にする
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             node scripts/publish-devto.mjs
+            exit 0
           fi
+          files=$(git diff --name-only --diff-filter=AM "$BEFORE_SHA" "$GITHUB_SHA" -- 'devto/articles/*.md')
+          if [ -z "$files" ]; then
+            echo "変更された記事なし"
+            exit 0
+          fi
+          # ファイル名は kebab-case でスペースを含まない前提で分割する
+          # shellcheck disable=SC2086
+          node scripts/publish-devto.mjs $files
