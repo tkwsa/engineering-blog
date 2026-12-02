@@ -1,0 +1,61 @@
+name: Publish to DEV Community
+
+# devto/articles/ の記事を DEV Community に作成・更新する
+on:
+  push:
+    branches: [main]
+    paths:
+      - "devto/articles/**.md"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "API を叩かず、対象ファイルと処理内容だけ出す"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# 同時に走ると同じ記事を二重に作成しうるので直列にする
+concurrency:
+  group: publish-devto
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # API キーは production environment（main 限定）の secret に置く
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 変更ファイルの一覧と変更前のタイトルを git から読むため履歴を取る
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Publish
+        env:
+          DEV_API_KEY: ${{ secrets.DEV_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # 手動実行では全ファイル、push では変更されたファイルだけを対象にする
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            node scripts/publish-devto.mjs
+            exit 0
+          fi
+          # リネームも新しいパスの追加として拾う
+          files=$(git diff --no-renames --name-only --diff-filter=AM "$BEFORE_SHA" "$GITHUB_SHA" -- 'devto/articles/*.md')
+          if [ -z "$files" ]; then
+            echo "変更された記事なし"
+            exit 0
+          fi
+          # ファイル名は kebab-case でスペースを含まない前提で分割する
+          # shellcheck disable=SC2086
+          node scripts/publish-devto.mjs $files

@@ -10,7 +10,7 @@
 | `books/` | Zenn | 日本語 | 本（`books/{slug}/config.yaml` + チャプター） |
 | `images/` | Zenn / tkwsa.dev | - | 記事からは `/images/...` で参照 |
 | `notes/` | [tkwsa.dev](https://tkwsa.dev/notes/) | 日本語 | 短い技術メモ・TIL。frontmatter は `title` / `date` / `tags` / `published`（省略時 true） |
-| `devto/articles/` | [DEV Community](https://dev.to/) | 英語 | 投稿方法は別途決める |
+| `devto/articles/` | [DEV Community](https://dev.to/) | 英語 | GitHub Actions が DEV の API で投稿（下記） |
 
 Zenn の GitHub 連携は `articles/` と `books/` がリポジトリのルートにある前提のため、Zenn 用はルートに置き、それ以外の公開先はサブディレクトリに分ける。
 
@@ -32,6 +32,31 @@ tkwsa.dev はビルド時にこのリポジトリを取得して `articles/` と
 
 - `published: true` の記事は `published_at` を必ず書く（Zenn は省略できるが、tkwsa.dev では日付を決められずビルドエラーになる）
 - `published_at` が未来の記事は、その時刻を過ぎてから再ビルドされるまで tkwsa.dev に出ない
+
+## DEV Community への投稿
+
+`devto/articles/*.md` を `main` で追加・変更すると、GitHub Actions（`publish-devto.yml`）が DEV の API で記事を作成・更新する（production environment の secret `DEV_API_KEY` が必要。キーは DEV の Settings → Extensions で発行する）。
+
+```markdown
+---
+title: "Article title"
+published: true
+description: "One-line summary"
+tags: wsl, dotfiles
+---
+
+Body
+```
+
+- frontmatter は DEV の書式で書く（`tags` はカンマ区切りで 4 つまで）。本文はそのまま DEV に送る
+- `published: true` のファイルだけ投稿する。`published: false` のファイルは何もしない（DEV 上の記事を下書きに戻したいときは DEV の画面で操作する）
+- 既存記事との対応は、DEV 上の自分の記事（下書き含む）を同じタイトルで探して決める。見つかれば更新、無ければ作成
+- `main` への push でタイトルを変えた場合は、変更前のタイトルでも照合するので同じ記事が更新される。手動実行で反映するときや、照合できないときは frontmatter に `devto_id: <記事 ID>` を書く（書かないと別記事として作成される）。`devto_id` は DEV には送らない
+- `title` は1行で書く。` #` を含む値や `&` `!` `[` などで始まる値など、簡易な読み取りで確実に扱えない値はエラーにする（クォートすれば通る）
+- ファイルを消しても DEV の記事は消えない
+- push で反映されるのは、その push で変わったファイルだけ。Actions の run が失敗・キャンセルされたら、その run を再実行する（後続の push では拾われない）。それができないときは `devto_id` を書いて手動実行する
+- ファイル名を変えた記事は、変更前のタイトルで照合できない。タイトルも変えるなら `devto_id` を書く
+- Actions の画面から手動実行すると全ファイルが対象になる。`dry_run`（既定で ON）なら作成・更新はせず、作成か更新かだけ出す
 
 ## ライセンス
 
