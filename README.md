@@ -26,6 +26,17 @@ pnpm preview       # ローカルでプレビュー
 
 記事の frontmatter で `published: true` にして Zenn に登録した同期ブランチ（`main`）に反映すると Zenn に公開される。
 
+## 技術メモから初稿を作る
+
+技術メモ（別の Private リポジトリ）のうち `status: ready` のものから、Claude Code の skill（`.claude/skills/draft-article/`）で `articles/` に初稿を作れる。
+
+```text
+/draft-article <メモのファイル名>
+```
+
+- 初稿は `published: false` で `draft/{slug}` ブランチにコミットされる（push はしない）。メモに無い情報は補わず `<!-- TODO -->` で残すので、仕上げてから PR にする
+- メモの場所は環境変数 `ENGINEERING_NOTES_DIR`、無ければ `ghq` で探す
+
 ## tkwsa.dev への反映
 
 tkwsa.dev はビルド時にこのリポジトリを取得して `articles/` と `notes/` を表示する。`main` で `articles/` `notes/` `images/` を変更すると、GitHub Actions が Cloudflare Pages の Deploy Hook を叩いて tkwsa.dev を再ビルドする（secret `CLOUDFLARE_PAGES_DEPLOY_HOOK_URL` が必要）。
