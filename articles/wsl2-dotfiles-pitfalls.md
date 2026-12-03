@@ -8,7 +8,7 @@ published: false
 
 ## はじめに
 
-Windows の WSL2 に、macOS と共有している dotfiles を持ち込んで開発環境を作りました。apt の通信から端末のキー入力まで、いくつかの箇所でつまずいたので、ハマったことと直し方をまとめます。
+Windows の WSL2 に、macOS と共有している dotfiles を持ち込んで開発環境を作りました。WSL2 のインストールから端末のキー入力まで、いくつかの箇所でつまずいたので、ハマったことと直し方をまとめます。
 
 macOS などで使っている dotfiles を WSL2 でも使いたい方が、同じところでハマらずに済むように書いています。
 
@@ -46,9 +46,9 @@ return config
 
 原因は、UEFI BIOS で CPU の仮想化支援機能が無効になっていたことでした。
 
-1. Windows を再起動して UEFI BIOS を開く
-2. CPU の仮想化支援機能を有効にする（Intel は Intel Virtualization Technology（VT-x）、AMD は SVM Mode）
-3. 設定を保存して再起動する
+1. Windows を再起動して UEFI BIOS を開きます
+2. CPU の仮想化支援機能を有効にします（Intel は Intel Virtualization Technology（VT-x）、AMD は SVM Mode）
+3. 設定を保存して再起動します
 
 これで Ubuntu をインストールできました。インストールできたかは PowerShell で確かめられます。
 
@@ -56,7 +56,7 @@ return config
 wsl -l -v
 ```
 
-Windows の機能を有効にするだけでは足りないことがあります。OS・ハイパーバイザー・ハードウェアのどの層で止まっているかを切り分けるのが大事でした。
+Windows の機能を有効にするだけでは足りず、ハードウェア側（BIOS）の設定も必要でした。
 
 ### apt が通信できない
 
@@ -74,7 +74,7 @@ sudo apt -o Acquire::ForceIPv4=true update
 echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
 ```
 
-この設定は APT にだけ効くので、WSL2 全体で IPv6 を無効にする必要はありません。元に戻すときは、このファイルを消せば戻ります。
+この設定は APT にだけ効くので、WSL2 全体で IPv6 を無効にする必要はありません。元に戻すときは、このファイルを削除します（`sudo rm /etc/apt/apt.conf.d/99force-ipv4`）。
 
 IPv6 経由の接続がタイムアウトしていたのだと思いますが、原因までは調べていません。根本的な解決ではなく回避策です。
 
@@ -141,7 +141,7 @@ powershell.exe -NoProfile -Command \
 - `~/.gitconfig` の `credential.helper` に、apt で入れた gh のパス（`/usr/bin/gh`）が直書きされていました。apt の gh を消す前に `!gh auth git-credential` に書き換えます
 - 既存の環境では、`mise install` を済ませてから apt / brew の旧版を消します
 - tmux のポップアップなど非対話のプロセスは `.zshenv` しか読みません。PATH の設定を `.zshrc` だけに書かないようにします
-- apt で入れる `fd` は、Ubuntu では `fdfind` という名前になります。apt のまま `fd` として使うならリンクが必要です（`ln -s "$(command -v fdfind)" ~/.local/bin/fd`）。mise で入れれば `fd` の名前で使えるので、今は mise に寄せています
+- apt で入れる `fd` は、Ubuntu では `fdfind` という名前になります。apt のまま `fd` として使うならリンクが必要です（`mkdir -p ~/.local/bin && ln -s "$(command -v fdfind)" ~/.local/bin/fd`。`~/.local/bin` が PATH に入っている前提です）。mise で入れれば `fd` の名前で使えるので、今は mise に寄せています
 
 ## まとめ
 
