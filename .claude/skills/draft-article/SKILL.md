@@ -37,10 +37,13 @@ description: 技術メモ（メモリポの notes/ の status: ready）から Ze
   - このリポまたは `$NOTES` に `draft/{slug}` ブランチ（ローカル・`origin` とも）が残っていれば、消して作り直してよいか確認する。消すのは確認が取れてから
 - 新規: 内容から英語の slug を提案して確認を取る。Zenn の制約: 12〜50 文字、`a-z0-9`・`-`・`_` のみ
   - `origin/main` に `articles/{slug}.md` がある、またはどちらかのリポに `draft/{slug}` ブランチ（ローカル・`origin`）がある slug は使わない
+  - 例外: `origin/main` の `articles/{slug}.md` が `published: false` で、どのメモの `article` にもなっていない（`$NOTES/notes/` を grep して確認）、かつどちらのリポにも `draft/{slug}` ブランチ（ローカル・`origin`）が無いなら、その記事を埋める候補として示し、確認が取れたらその slug を使う。先に骨組みだけ作って Zenn に下書きとして同期した記事を、slug を変えずに活かすため
 
 ## 4. 初稿を書く
 
 ブランチは、`draft/{slug}` があればそれに切り替え、無ければ `origin/main` から `draft/{slug}` を切る。`articles/{slug}.md` を書く。
+
+手順3の例外で既存の記事を埋めるときは、`title` と `emoji` を引き継ぎ（変えるなら確認する）、見出しはメモに合わせて組み直してよい。
 
 frontmatter:
 
