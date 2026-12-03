@@ -21,11 +21,12 @@ macOS などで使っている dotfiles を WSL2 でも使いたい方が、同�
 
 Windows 側の WezTerm は、`%USERPROFILE%\.wezterm.lua` にローダーを置き、そこから WSL 上の設定（`\\wsl.localhost\<distro>\...\.config\wezterm`）を読み込む形にしています。
 
-ローダーは、WSL 上の設定ディレクトリを Lua のモジュール検索パスに足してから、本体の `wezterm.lua` を読み込むだけのファイルです。
+ローダーは、WSL 上の設定ディレクトリを Lua のモジュール検索パスに足してから、本体の `wezterm.lua` を読み込むだけのファイルです。手元ではセットアップスクリプトが WSL 側から生成しています。
 
 ```lua:.wezterm.lua
 local wezterm = require 'wezterm'
 
+-- <distro> と ... は自分の環境（ディストリビューション名とホームのパス）に置き換える
 local config_dir = [[\\wsl.localhost\<distro>\...\.config\wezterm]]
 
 package.path = config_dir .. '/?.lua;'
@@ -61,11 +62,11 @@ dotfiles を `~/.config` にまとめても、`.zshenv`・`.zshrc`・`.claude` �
 
 ### WezTerm のキー
 
-Windows の WezTerm では、Shift+記号のキーが SHIFT 修飾付きで届きます（英字は修飾が外れて届きます）。そのため、tmux の pane 分割（`%` と `"`）に割り当てた LEADER のキーが効きませんでした。
+Windows の WezTerm では、Shift+記号のキーが SHIFT 修飾付きで届きます（英字は修飾が外れて届きます）。そのため、tmux の pane 分割（`%` と `"`）に割り当てた LEADER のキーが効きませんでした。LEADER は WezTerm のリーダーキーで、筆者は Ctrl+, に割り当て、押したあとのキーを tmux の prefix（Ctrl+t）付きで送るようにしています。
 
 LEADER のキー割り当てを `LEADER` と `LEADER|SHIFT` の両方で定義したところ、pane 分割が効くようになりました。macOS では修飾なしで届くので、両方を定義しておけば同じ設定を共有できます。
 
-```lua
+```lua:keybinds.lua
 -- LEADER のあとに % で、tmux の prefix（Ctrl+t = \x14）付きの % を送る
 { key = '%', mods = 'LEADER', action = act.SendString('\x14%') },
 { key = '%', mods = 'LEADER|SHIFT', action = act.SendString('\x14%') },
@@ -86,7 +87,7 @@ set-option -g mouse on
 
 ### Windows と WSL の行き来
 
-- Windows 側で作ったファイル（`.wezterm.lua`）は改行コードが CRLF になります。WSL から内容を比べるときは改行コードを無視します
+- Windows 側で編集したファイル（`.wezterm.lua` など）は、改行コードが CRLF になることがあります。WSL から内容を比べるときは改行コードを無視します
 - `cmd.exe` の出力は、ユーザー名に ASCII 以外の文字があると文字化けします。`powershell.exe` で UTF-8 を指定して取ります
 
 ```bash
