@@ -51,9 +51,11 @@ dotfiles を `~/.config` にまとめても、`.zshenv`・`.zshrc`・`.claude` �
 
 Windows の WezTerm では、Shift+記号のキーが SHIFT 修飾付きで届きます（英字は修飾が外れて届きます）。そのため、tmux の pane 分割（`%` と `"`）に割り当てた LEADER のキーが効きませんでした。
 
-LEADER のキー割り当てを `LEADER` と `LEADER|SHIFT` の両方で定義して解決しました。
+そこで、LEADER のキー割り当ては `LEADER` と `LEADER|SHIFT` の両方で定義するようにしました。
 
-<!-- TODO: keybinds.lua の該当部分をコードブロックで載せる -->
+<!-- TODO: 両方定義して pane 分割が効くようになったか確認して書く -->
+
+<!-- TODO: WezTerm のキー割り当て設定の該当部分をコードブロックで載せる -->
 
 キーがどう届いているかは、WezTerm の設定に `debug_key_events = true` を一時的に入れると、ログ（`%USERPROFILE%\.local\share\wezterm\`）で確かめられます。
 
@@ -82,9 +84,9 @@ LEADER のキー割り当てを `LEADER` と `LEADER|SHIFT` の両方で定義�
 
 WSL2 に dotfiles を持ち込んだときにハマったのは、次の点でした。
 
-- apt の通信は IPv4 に固定して解決した
-- `~/.config` にまとめても、ホーム直下から読まれるファイルにはシンボリックリンクが要る
-- Windows の WezTerm では Shift+記号が SHIFT 修飾付きで届くので、キー割り当てを両方定義する
-- tmux・Windows との行き来・mise への移行にも、それぞれ小さな落とし穴がある
+- apt の通信は IPv4 に固定して通るようになりました
+- `~/.config` にまとめても、ホーム直下から読まれるファイルにはシンボリックリンクが必要です
+- Windows の WezTerm では Shift+記号が SHIFT 修飾付きで届くので、キー割り当てを両方で定義します
+- tmux・Windows との行き来・mise への移行にも、それぞれ小さな落とし穴があります
 
 <!-- TODO: 締めの一文（今後やりたいこと・読者への一言）を足す -->
