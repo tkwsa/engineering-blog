@@ -40,6 +40,24 @@ return config
 
 ## ハマりどころ
 
+### WSL2 で Ubuntu をインストールできない
+
+最初は WSL2 で Ubuntu をインストールできませんでした。Windows 側で必要な機能を有効にするコマンドを実行しても変わりませんでした。
+
+原因は、UEFI BIOS で CPU の仮想化支援機能が無効になっていたことでした。
+
+1. Windows を再起動して UEFI BIOS を開く
+2. CPU の仮想化支援機能を有効にする（Intel は Intel Virtualization Technology（VT-x）、AMD は SVM Mode）
+3. 設定を保存して再起動する
+
+これで Ubuntu をインストールできました。インストールできたかは PowerShell で確かめられます。
+
+```powershell
+wsl -l -v
+```
+
+Windows の機能を有効にするだけでは足りないことがあります。OS・ハイパーバイザー・ハードウェアのどの層で止まっているかを切り分けるのが大事でした。
+
 ### apt が通信できない
 
 Ubuntu の初期セットアップで `sudo apt update` を実行したところ、応答待ちのまま止まって進まなくなりました。
@@ -71,6 +89,17 @@ dotfiles を `~/.config` にまとめても、`.zshenv`・`.zshrc`・`.claude` �
 - `~/.claude` → `~/.config/claude`
 
 リンクはセットアップスクリプトでまとめて張っています。また、`.zshenv` で `XDG_CONFIG_HOME=${HOME}/.config` を設定しています。
+
+### locale が生成されていない
+
+dotfiles の `.zshenv` では `LANG` などに `en_US.UTF-8` を指定していますが、Ubuntu 側でこの locale が生成されておらず、シェルの起動時にエラーが出ました。生成すれば解消します。
+
+```bash
+sudo apt install -y locales
+sudo locale-gen en_US.UTF-8
+```
+
+`locale -a` に `en_US.utf8` が出れば生成できています。macOS から dotfiles を持ち込むと、ここは見落としやすいところです。
 
 ### WezTerm のキー
 
@@ -112,13 +141,16 @@ powershell.exe -NoProfile -Command \
 - `~/.gitconfig` の `credential.helper` に、apt で入れた gh のパス（`/usr/bin/gh`）が直書きされていました。apt の gh を消す前に `!gh auth git-credential` に書き換えます
 - 既存の環境では、`mise install` を済ませてから apt / brew の旧版を消します
 - tmux のポップアップなど非対話のプロセスは `.zshenv` しか読みません。PATH の設定を `.zshrc` だけに書かないようにします
+- apt で入れる `fd` は、Ubuntu では `fdfind` という名前になります。apt のまま `fd` として使うならリンクが必要です（`ln -s "$(command -v fdfind)" ~/.local/bin/fd`）。mise で入れれば `fd` の名前で使えるので、今は mise に寄せています
 
 ## まとめ
 
 WSL2 に dotfiles を持ち込んだときにハマったのは、次の点でした。
 
+- WSL2 のインストールは、UEFI BIOS で CPU の仮想化を有効にして通りました
 - apt の通信は IPv4 に固定して通るようになりました
 - `~/.config` にまとめても、ホーム直下から読まれるファイルにはシンボリックリンクが必要です
+- macOS から持ち込んだ locale の指定は、Ubuntu 側で生成しておく必要があります
 - Windows の WezTerm では Shift+記号が SHIFT 修飾付きで届くので、キー割り当てを両方で定義します
 - tmux・Windows との行き来・mise への移行にも、それぞれ小さな落とし穴があります
 
