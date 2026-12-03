@@ -11,10 +11,10 @@
 
 | パス | 公開先 | 言語 | 備考 |
 |---|---|---|---|
-| `articles/` | [Zenn](https://zenn.dev/) / [tkwsa.dev](https://tkwsa.dev/blog/) | 日本語 | Zenn の GitHub 連携で同期 |
+| `articles/` | [Zenn](https://zenn.dev/) | 日本語 | Zenn の GitHub 連携で同期。[tkwsa.dev](https://tkwsa.dev) の Blog 欄にも一覧が出る（下記） |
 | `books/` | Zenn | 日本語 | 本（`books/{slug}/config.yaml` + チャプター） |
-| `images/` | Zenn / tkwsa.dev | - | 記事からは `/images/...` で参照 |
-| `notes/` | [tkwsa.dev](https://tkwsa.dev/notes/) | 日本語 | 短い技術メモ・TIL。frontmatter は `title` / `date` / `tags` / `published`（省略時 true） |
+| `images/` | Zenn | - | 記事からは `/images/...` で参照 |
+| `notes/` | なし | - | 未使用。tkwsa.dev での表示は廃止した |
 | `devto/articles/` | [DEV Community](https://dev.to/) | 英語 | GitHub Actions が DEV の API で投稿（下記） |
 
 Zenn の GitHub 連携は `articles/` と `books/` がリポジトリのルートにある前提のため、Zenn 用はルートに置き、それ以外の公開先はサブディレクトリに分ける。
@@ -44,10 +44,10 @@ pnpm preview       # ローカルでプレビュー
 
 ## tkwsa.dev への反映
 
-tkwsa.dev はビルド時にこのリポジトリを取得して `articles/` と `notes/` を表示する。`main` で `articles/` `notes/` `images/` を変更すると、GitHub Actions が Cloudflare Pages の Deploy Hook を叩いて tkwsa.dev を再ビルドする（secret `CLOUDFLARE_PAGES_DEPLOY_HOOK_URL` が必要）。
+tkwsa.dev はビルド時にこのリポジトリの `articles/` を取得し、frontmatter から記事の一覧を作って Zenn の記事（`https://zenn.dev/tkwsa/articles/{slug}`。slug はファイル名から `.md` を除いたもの）へリンクする。本文と画像は tkwsa.dev では表示しない。`main` で `articles/` `notes/` `images/` を変更すると、GitHub Actions が Cloudflare Pages の Deploy Hook を叩いて tkwsa.dev を再ビルドする（secret `CLOUDFLARE_PAGES_DEPLOY_HOOK_URL` が必要）。`notes/` と `images/` はトリガーに残っているだけで、サイトの表示には影響しない。
 
 - `published: true` の記事は `published_at` を必ず書く（Zenn は省略できるが、tkwsa.dev では日付を決められずビルドエラーになる）
-- `published_at` が未来の記事は、その時刻を過ぎてから再ビルドされるまで tkwsa.dev に出ない
+- `published_at` が未来の記事（Zenn の予約投稿）は、その時刻を過ぎてから再ビルドされるまで tkwsa.dev に出ない。定期ビルドは無いので、公開時刻を過ぎたら Actions の画面から `trigger-site-build.yml` を手動実行する
 
 ## DEV Community への投稿
 
