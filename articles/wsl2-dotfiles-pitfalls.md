@@ -42,11 +42,23 @@ return config
 
 ### apt が通信できない
 
-WSL の apt が、応答待ちのまま止まって進まなくなりました。apt を IPv4 で通信させる設定を入れたところ、通るようになりました。
+Ubuntu の初期セットアップで `sudo apt update` を実行したところ、応答待ちのまま止まって進まなくなりました。
 
-```conf:/etc/apt/apt.conf.d/99force-ipv4
-Acquire::ForceIPv4 "true";
+いったん中断し、IPv4 に限定して実行し直すと、すぐに進み始めました。
+
+```bash
+sudo apt -o Acquire::ForceIPv4=true update
 ```
+
+毎回オプションを付けるのは面倒なので、APT の設定ファイルに書いて常に IPv4 を使うようにしました。
+
+```bash
+echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
+```
+
+この設定は APT にだけ効くので、WSL2 全体で IPv6 を無効にする必要はありません。元に戻すときは、このファイルを消せば戻ります。
+
+IPv6 経由の接続がタイムアウトしていたのだと思いますが、原因までは調べていません。根本的な解決ではなく回避策です。
 
 手元のファイルでは `FOrceIPv4` と大文字小文字が崩れていましたが、`apt-config dump` で設定が読み込まれていることを確認できました。apt の設定名は大文字小文字を区別しません。
 
