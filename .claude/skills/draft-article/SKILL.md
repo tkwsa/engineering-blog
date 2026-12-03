@@ -26,6 +26,7 @@ description: 技術メモ（メモリポの notes/ の status: ready）から Ze
 - 対象は `$NOTES/notes/*.md` で frontmatter が `status: ready` のものだけ。`inbox/` と `raw` / `drafted` は扱わない
   - 指定されたメモが `ready` でなければ、理由（status の値）を伝えて止まる
 - 引数が空、または指定が複数のメモに当たるときは、`ready` の候補を `title` 付きで一覧にして選ばせる。1件も無ければそう伝えて止まる
+- メモ PR が未マージのメモは除外する（マージされるまで main 上では `ready` のままなので、二重に下書きを作らないため）。判定: `$NOTES` のローカルまたは `origin` に `draft/*` ブランチがあり、そのブランチでメモが `drafted` になっているもの。指定されたメモが該当したら、そのメモ PR を伝えて止まる
 
 ## 3. slug と作り直しを判定する
 
@@ -33,9 +34,9 @@ description: 技術メモ（メモリポの notes/ の status: ready）から Ze
 
 - 作り直し: slug は `article` の値（Zenn の slug は公開後に変えられないため）
   - `origin/main` の `articles/{slug}.md` が `published: true` なら止まる。公開済みの記事は初稿で上書きせず、人が直接直す
-  - ローカルに `draft/{slug}` ブランチがあれば、そのブランチを上書きしてよいか確認する
+  - このリポまたは `$NOTES` に `draft/{slug}` ブランチ（ローカル・`origin` とも）が残っていれば、消して作り直してよいか確認する。消すのは確認が取れてから
 - 新規: 内容から英語の slug を提案して確認を取る。Zenn の制約: 12〜50 文字、`a-z0-9`・`-`・`_` のみ
-  - `origin/main` に `articles/{slug}.md` がある、またはローカルに `draft/{slug}` ブランチがある slug は使わない
+  - `origin/main` に `articles/{slug}.md` がある、またはどちらかのリポに `draft/{slug}` ブランチ（ローカル・`origin`）がある slug は使わない
 
 ## 4. 初稿を書く
 
@@ -83,10 +84,15 @@ published: false
 順番を守る（下書きが無いのにメモだけ drafted になるのを避ける）。
 
 1. このリポで `articles/{slug}.md` だけを add してコミットする（push はしない。PR は人が仕上げてから作る）
-2. メモの frontmatter を更新する: `status: ready` → `drafted`、新規なら `article: "{slug}"` を追加
-3. `$NOTES` で `origin/main` から `draft/{slug}` ブランチを切り、そのメモだけを add してコミットする（`$NOTES` に `draft/{slug}` がすでにあれば止まって聞く）。メッセージは `Mark note as drafted: {slug}`
-4. そのブランチを push して `gh pr create` で PR を作り、`$NOTES` を `main` に戻す。`main` へ直接コミット・push はしない。マージは人が行う
-   - push や PR 作成が失敗したら止まり、両リポのローカルコミットが残っている状態を報告する
+2. `git -C "$NOTES" switch -c draft/{slug} origin/main` でメモリポにブランチを切る（`main` の作業ツリーは汚さない）
+3. そのブランチでメモの frontmatter を更新する: `status: ready` → `drafted`、新規なら `article: "{slug}"` を追加。そのメモだけを add してコミットする。メッセージは `Mark note as drafted: {slug}`
+4. メモリポ側で push して PR を作る。どちらもメモリポで実行し、このリポで実行しない（同名の `draft/{slug}` があり、下書きが Public に出るため）。リポ名は書かない（`-R` は使わない）
+   ```bash
+   git -C "$NOTES" push -u origin draft/{slug}
+   (cd "$NOTES" && gh pr create --base main --head draft/{slug} --title "Mark note as drafted: {slug}" --body "Draft: {slug}")
+   ```
+5. `git -C "$NOTES" switch main` で戻す。`main` へ直接コミット・push はしない。マージは人が行う
+   - push や PR 作成が失敗したら止まる。両リポのローカルコミットと、`$NOTES` が `draft/{slug}` にいることを報告する（再開は push と PR を手で行ってから `main` に戻す）
 
 ## 7. 報告
 
