@@ -1,5 +1,10 @@
 # engineering-blog
 
+[![Publish to DEV Community](https://github.com/tkwsa/engineering-blog/actions/workflows/publish-devto.yml/badge.svg)](https://github.com/tkwsa/engineering-blog/actions/workflows/publish-devto.yml)
+[![Zenn](https://img.shields.io/badge/Zenn-tkwsa-3EA8FF?logo=zenn&logoColor=white)](https://zenn.dev/tkwsa)
+[![DEV](https://img.shields.io/badge/DEV-tkwsa-0A0A0A?logo=devdotto&logoColor=white)](https://dev.to/tkwsa)
+[![tkwsa.dev](https://img.shields.io/website?url=https%3A%2F%2Ftkwsa.dev&label=tkwsa.dev)](https://tkwsa.dev)
+
 技術記事の原稿を管理するリポジトリ。公開先ごとに置き場所を分ける。
 
 ## 構成と公開先
