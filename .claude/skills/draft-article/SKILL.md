@@ -84,12 +84,14 @@ published: false
 
 1. このリポで `articles/{slug}.md` だけを add してコミットする（push はしない。PR は人が仕上げてから作る）
 2. メモの frontmatter を更新する: `status: ready` → `drafted`、新規なら `article: "{slug}"` を追加
-3. `$NOTES` でそのメモだけを add して `main` にコミットし、push する（メモ台帳なので main 直コミットを許容している）。メッセージは `Mark note as drafted: {slug}`
-   - push が失敗したら止まる。`pull --rebase` で直せる競合ならやり直してよいが、それ以外は両リポのローカルコミットが残っている状態を報告する
+3. `$NOTES` で `origin/main` から `draft/{slug}` ブランチを切り、そのメモだけを add してコミットする（`$NOTES` に `draft/{slug}` がすでにあれば止まって聞く）。メッセージは `Mark note as drafted: {slug}`
+4. そのブランチを push して `gh pr create` で PR を作り、`$NOTES` を `main` に戻す。`main` へ直接コミット・push はしない。マージは人が行う
+   - push や PR 作成が失敗したら止まり、両リポのローカルコミットが残っている状態を報告する
 
 ## 7. 報告
 
 - 作成したファイルとブランチ。下書きはローカルの `draft/{slug}` にしか無い（push していない）ことを必ず添える
+- メモ側の PR の URL
 - 残した TODO の数と主な内容
 - 手順5で削った・一般化した箇所
 - 次の一手: `pnpm preview` で見た目を確認 → TODO をすべて消して仕上げ → PR。公開するときは `published: true` と `published_at`（`YYYY-MM-DD hh:mm`、JST）を書く
