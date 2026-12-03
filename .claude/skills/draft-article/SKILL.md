@@ -1,11 +1,11 @@
 ---
 name: draft-article
-description: engineering-notes のメモ（notes/ の status: ready）から Zenn 記事の初稿を articles/ に作る。「メモから下書き作って」「記事の初稿作って」「/draft-article」と言われたときに使う
+description: 技術メモ（メモリポの notes/ の status: ready）から Zenn 記事の初稿を articles/ に作る。「メモから下書き作って」「記事の初稿作って」「/draft-article」と言われたときに使う
 ---
 
 # /draft-article — メモから記事の初稿を作る
 
-engineering-notes（Private）の整理済みメモを元に、このリポの `articles/` に Zenn 形式の初稿を作る。
+技術メモのリポ（Private）の整理済みメモを元に、このリポの `articles/` に Zenn 形式の初稿を作る。
 初稿は `published: false` で作り、公開は人が仕上げてから行う。
 
 引数: メモの指定（`notes/` のファイル名・パス・slug の一部）。空なら候補を出して選ばせる。
@@ -14,10 +14,7 @@ engineering-notes（Private）の整理済みメモを元に、このリポの `
 
 ## 1. 両リポの状態を確かめる
 
-メモリポ（以下 `$NOTES`）を次の順で探す。見つからなければ聞いて止まる。
-
-1. 環境変数 `ENGINEERING_NOTES_DIR`
-2. `ghq list --full-path --exact tkwsa/engineering-notes`
+メモリポ（以下 `$NOTES`）は環境変数 `NOTES_REPO_DIR` のパスを使う。未設定・存在しないパスなら聞いて止まる（リポ名を推測して探さない）。
 
 次をすべて満たさなければ止まる（勝手に stash・切り替えはしない）。
 

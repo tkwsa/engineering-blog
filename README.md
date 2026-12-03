@@ -35,7 +35,7 @@ pnpm preview       # ローカルでプレビュー
 ```
 
 - 初稿は `published: false` で `draft/{slug}` ブランチにコミットされる（push はしない）。メモに無い情報は補わず `<!-- TODO -->` で残すので、仕上げてから PR にする
-- メモの場所は環境変数 `ENGINEERING_NOTES_DIR`、無ければ `ghq` で探す
+- メモリポの場所は環境変数 `NOTES_REPO_DIR` で渡す
 
 ## tkwsa.dev への反映
 
