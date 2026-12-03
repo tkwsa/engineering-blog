@@ -10,7 +10,7 @@ published: false
 
 Windows の WSL2 に、macOS と共有している dotfiles を持ち込んで開発環境を作りました。apt の通信から端末のキー入力まで、いくつかの箇所でつまずいたので、ハマったことと直し方をまとめます。
 
-<!-- TODO: 読者に伝えたいこと（誰向けの記事か、この記事で得られること）を1〜2文で足す -->
+macOS などで使っている dotfiles を WSL2 でも使いたい方が、同じところでハマらずに済むように書いています。
 
 ## 構成
 
@@ -21,21 +21,33 @@ Windows の WSL2 に、macOS と共有している dotfiles を持ち込んで�
 
 Windows 側の WezTerm は、`%USERPROFILE%\.wezterm.lua` にローダーを置き、そこから WSL 上の設定（`\\wsl.localhost\<distro>\...\.config\wezterm`）を読み込む形にしています。
 
-<!-- TODO: ローダー（.wezterm.lua）の中身をコードブロックで載せるか決める -->
+ローダーは、WSL 上の設定ディレクトリを Lua のモジュール検索パスに足してから、本体の `wezterm.lua` を読み込むだけのファイルです。
+
+```lua:.wezterm.lua
+local wezterm = require 'wezterm'
+
+local config_dir = [[\\wsl.localhost\<distro>\...\.config\wezterm]]
+
+package.path = config_dir .. '/?.lua;'
+  .. config_dir .. '/?/init.lua;'
+  .. package.path
+
+local config = dofile(config_dir .. '/wezterm.lua')
+
+return config
+```
 
 ## ハマりどころ
 
 ### apt が通信できない
 
-WSL の apt が通信できませんでした。apt を IPv4 で通信させる設定を入れたところ、通るようになりました。
+WSL の apt が、応答待ちのまま止まって進まなくなりました。apt を IPv4 で通信させる設定を入れたところ、通るようになりました。
 
 ```conf:/etc/apt/apt.conf.d/99force-ipv4
 Acquire::ForceIPv4 "true";
 ```
 
 手元のファイルでは `FOrceIPv4` と大文字小文字が崩れていましたが、`apt-config dump` で設定が読み込まれていることを確認できました。apt の設定名は大文字小文字を区別しません。
-
-<!-- TODO: 通信できなかったときの症状（エラーメッセージ・どのコマンドで止まったか）を追記する -->
 
 ### シンボリックリンクが必要なもの
 
@@ -51,11 +63,13 @@ dotfiles を `~/.config` にまとめても、`.zshenv`・`.zshrc`・`.claude` �
 
 Windows の WezTerm では、Shift+記号のキーが SHIFT 修飾付きで届きます（英字は修飾が外れて届きます）。そのため、tmux の pane 分割（`%` と `"`）に割り当てた LEADER のキーが効きませんでした。
 
-そこで、LEADER のキー割り当ては `LEADER` と `LEADER|SHIFT` の両方で定義するようにしました。
+LEADER のキー割り当てを `LEADER` と `LEADER|SHIFT` の両方で定義したところ、pane 分割が効くようになりました。macOS では修飾なしで届くので、両方を定義しておけば同じ設定を共有できます。
 
-<!-- TODO: 両方定義して pane 分割が効くようになったか確認して書く -->
-
-<!-- TODO: WezTerm のキー割り当て設定の該当部分をコードブロックで載せる -->
+```lua
+-- LEADER のあとに % で、tmux の prefix（Ctrl+t = \x14）付きの % を送る
+{ key = '%', mods = 'LEADER', action = act.SendString('\x14%') },
+{ key = '%', mods = 'LEADER|SHIFT', action = act.SendString('\x14%') },
+```
 
 キーがどう届いているかは、WezTerm の設定に `debug_key_events = true` を一時的に入れると、ログ（`%USERPROFILE%\.local\share\wezterm\`）で確かめられます。
 
@@ -65,14 +79,20 @@ Windows の WezTerm では、Shift+記号のキーが SHIFT 修飾付きで届�
 - OSC 8 のリンクを端末まで通すには、tmux の `terminal-features` に `hyperlinks` が必要です
 - 代替スクリーンで描画するアプリは tmux の履歴に残らず、copy-mode でさかのぼれません。Claude Code は `"tui": "default"` にして、tmux の履歴でスクロールしています
 
-<!-- TODO: tmux.conf の該当行をコードブロックで載せる -->
+```bash:tmux.conf
+set -as terminal-features ",xterm-256color:hyperlinks"
+set-option -g mouse on
+```
 
 ### Windows と WSL の行き来
 
 - Windows 側で作ったファイル（`.wezterm.lua`）は改行コードが CRLF になります。WSL から内容を比べるときは改行コードを無視します
 - `cmd.exe` の出力は、ユーザー名に ASCII 以外の文字があると文字化けします。`powershell.exe` で UTF-8 を指定して取ります
 
-<!-- TODO: powershell.exe で UTF-8 を指定するコマンド例を載せる -->
+```bash
+powershell.exe -NoProfile -Command \
+  '[Console]::OutputEncoding=[Text.Encoding]::UTF8; $env:USERPROFILE' | tr -d '\r'
+```
 
 ### mise への移行
 
@@ -89,4 +109,4 @@ WSL2 に dotfiles を持ち込んだときにハマったのは、次の点で�
 - Windows の WezTerm では Shift+記号が SHIFT 修飾付きで届くので、キー割り当てを両方で定義します
 - tmux・Windows との行き来・mise への移行にも、それぞれ小さな落とし穴があります
 
-<!-- TODO: 締めの一文（今後やりたいこと・読者への一言）を足す -->
+同じように WSL2 に dotfiles を持ち込む方の参考になればうれしいです。
