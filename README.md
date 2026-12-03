@@ -34,7 +34,7 @@ pnpm preview       # ローカルでプレビュー
 /draft-article <メモのファイル名>
 ```
 
-- 初稿は `published: false` で `draft/{slug}` ブランチにコミットされる（push はしない）。メモに無い情報は補わず `<!-- TODO -->` で残すので、仕上げてから PR にする
+- 初稿は `published: false` で `draft/{slug}` ブランチにコミットされる（push はしない）。メモに無い情報は補わず `<!-- TODO -->` で残すので、仕上げてから PR にする。メモの status 更新はメモリポ側に PR として出る
 - メモリポの場所は環境変数 `NOTES_REPO_DIR` で渡す
 
 ## tkwsa.dev への反映
