@@ -99,7 +99,7 @@ sudo apt install -y locales
 sudo locale-gen en_US.UTF-8
 ```
 
-`locale -a` に `en_US.utf8` が出れば生成できています。macOS から dotfiles を持ち込むと、ここは見落としやすいところです。
+`locale -a` に `en_US.utf8` が出れば生成できています。
 
 ### WezTerm のキー
 
