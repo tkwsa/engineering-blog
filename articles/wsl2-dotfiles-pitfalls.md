@@ -3,7 +3,8 @@ title: "イカした開発環境をWSL2 + dotfilesで構築したときのハマ
 emoji: "🐙"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["wsl2", "wezterm", "tmux", "dotfiles", "claudecode"]
-published: false
+published: true
+published_at: "2026-12-07 07:00"
 ---
 
 ## はじめに
