@@ -113,10 +113,12 @@ local config = dofile(config_dir .. '/wezterm.lua')
 return config
 ```
 
-`%USERPROFILE%\.wezterm.lua` は読み込むだけになるので、先ほど書いた `default_domain` の指定はdotfiles側の `wezterm.lua` に移しています。
+`%USERPROFILE%\.wezterm.lua` は読み込むだけになるので、先ほど書いた `default_domain` の指定はdotfiles側の `wezterm.lua` に移しています。dotfilesはmacOSと共有しているので、Windowsのときだけ指定します（macOSにはWSLのドメインが無いため）。
 
 ```lua:wezterm.lua
-config.default_domain = 'WSL:Ubuntu-24.04'
+if wezterm.target_triple:find('windows') then
+  config.default_domain = 'WSL:Ubuntu-24.04'
+end
 ```
 
 ### localeが生成されていない
@@ -145,6 +147,8 @@ tmuxの操作はWezTermのリーダーキー（LEADER）から送っています
 macOSでは修飾なしで届くので両方を定義しておけば同じ設定を共有できます。
 
 ```lua:keybinds.lua
+-- config.keys の一部を抜粋（local act = wezterm.action が前提）
+-- " も同じように LEADER と LEADER|SHIFT の両方で定義している
 -- LEADER のあとに % で、tmux の prefix（Ctrl+t = \x14）付きの % を送る
 { key = '%', mods = 'LEADER', action = act.SendString('\x14%') },
 { key = '%', mods = 'LEADER|SHIFT', action = act.SendString('\x14%') },
@@ -175,8 +179,10 @@ set-option -g mouse on
 WSL2にdotfilesを持ち込んだときにハマったのは以下の点でした。
 
 - WSL2インストールにはCPUの仮想化を有効化
+- WezTermからWSLに入るには `default_domain` を指定
 - aptの通信はIPv4固定して通す
 - `~/.config` にまとめてもホーム直下から読まれるファイルにはシンボリックリンクが必要
+- WezTermの設定は `%USERPROFILE%\.wezterm.lua` からdotfiles側を `dofile` で読み込む
 - macOSから持ち込んだlocaleの指定はUbuntu側で事前生成
 - WindowsのWezTermでは `Shift+記号` がSHIFT修飾付きで届く
 - Claude Codeはtuiをdefaultに
