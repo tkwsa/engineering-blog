@@ -8,7 +8,7 @@ published: false
 
 ## Introduction
 
-https://zen.dev/monicle/articles/59ff479ae51c66
+https://zenn.dev/monicle/articles/59ff479ae51c66
 
 こちらの記事を参考にWindowsのWSL2にdotfilesを持ち込んで開発環境を構築した際のハマったことと直し方をまとめました。
 
