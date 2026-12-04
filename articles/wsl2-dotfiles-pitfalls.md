@@ -6,11 +6,9 @@ topics: ["wsl2", "wezterm", "tmux", "dotfiles", "claudecode"]
 published: false
 ---
 
-## Introduction
+## はじめに
 
-https://zenn.dev/monicle/articles/59ff479ae51c66
-
-こちらの記事を参考にWindowsのWSL2にdotfilesを持ち込んで開発環境を構築した際のハマったことと直し方をまとめました。
+WindowsのWSL2にdotfilesを持ち込んで開発環境を構築した際のハマったことと直し方をまとめました。
 
 macOSなどで使っているdotfilesをWSL2でも使いたい方が同じところでハマらずに済むように書いていますので、参考にしてみてください。
 
