@@ -1,14 +1,16 @@
 ---
-title: "WSL2 + dotfiles で開発環境を作ったときのハマりどころ"
-emoji: "🐧"
+title: "イカした開発環境をWSL2+dotfilesで構築したときのハマりどころ(wezterm, zsh, starship, neovim)"
+emoji: "🐙"
 type: "tech" # tech: 技術記事 / idea: アイデア
-topics: ["wsl2", "dotfiles", "wezterm", "tmux", "zsh"]
+topics: ["wsl2", "neovim", "wezterm", "tmux", "zsh"]
 published: false
 ---
 
 ## Introduction
 
-WindowsのWSL2にmacOSと共有しているdotfilesを持ち込んで開発環境を構築した際のハマったことと直し方をまとめました。
+(リンク削除)
+
+こちらの記事を参考にWindowsのWSL2にdotfilesを持ち込んで開発環境を構築した際のハマったことと直し方をまとめました。
 
 macOSなどで使っているdotfilesをWSL2でも使いたい方が同じところでハマらずに済むように書いていますので、参考にしてみてください。
 
@@ -29,11 +31,11 @@ https://github.com/tkwsa/dotfiles
 
 powershellからインストールをしようとした際に仮想化が有効になっていないというエラーメッセージが出力され、エラーメッセージの推奨コマンドを打って再度インストールを試みてもダメでした。
 
-原因は、BIOSでCPUの仮想化支援機能が無効になっていたことでした。
+原因はBIOSでCPUの仮想化支援機能が無効になっていたことでした。
 
-1. Windows を再起動してBIOSを開きます
-2. CPUの仮想化支援機能を有効にします
-3. 設定を保存して再起動します
+1. Windowsを再起動してBIOSを開く
+2. CPUの仮想化支援機能を有効に
+3. 設定を保存して再起動
 
 これでUbuntuをインストールできました。
 
@@ -54,12 +56,12 @@ local config = wezterm.config_builder()
 config.wsl+domains = {
   {
     name = 'WSL:Ubuntu',
-    distribution = 'Uubuntu',
+    distribution = 'Ubuntu',
     default_cwd = '~',
   }
 }
 
-config.default_domain = 'WSL:Ubuntu'
+config.default_domain = 'WSL:Ubuntu-24.04'
 
 return config
 
@@ -97,7 +99,7 @@ dotfilesをXDG Base Directory Specification(XDG_CONFIG_HOME)に則って `~/.con
 
 リンクはセットアップスクリプトでまとめて張っています。また、`.zshenv` で `XDG_CONFIG_HOME=${HOME}/.config` を設定しています。
 
-### weztermの設定を読み込む
+### dotfilesのweztermの設定の読み込み方がわからない
 
 `~/.config` を設定したのでweztermの設定もそこを読んで欲しかったので、前述した `%USERPROFILE%\.wezterm.lua` を修正しました。
 
@@ -129,17 +131,17 @@ sudo locale-gen en_US.UTF-8
 
 `locale -a` に `en_US.utf8` が出れば生成できています。
 
-### WezTermのキー
+### tmuxのpane分割ができない
 
-WindowsのWezTermでは、Shift+記号のキーがSHIFT修飾付きで届きます（英字は修飾が外れて届きます）。
+tmuxのpane分割（`%` と `"`）に割り当てたLEADERのキーが効きませんでした。
 
-そのため、tmuxのpane分割（`%` と `"`）に割り当てたLEADERのキーが効きませんでした。
+原因はWindowsのWezTermでは `Shift+記号` のキーがSHIFT修飾付きで届くことでした（英字は修飾が外れて届きます）。
 
-LEADERはWezTermのリーダーキーで、筆者は `Ctrl+,` に割り当て、押したあとのキーをtmuxのprefix（ `Ctrl+t` ）付きで送るようにしています。
+LEADERはWezTermのリーダーキーで `Ctrl+,` に割り当て、押したあとのキーをtmuxのprefix（ `Ctrl+t` ）付きで送るようにしています。
 
-LEADERのキー割り当てを `LEADER` と `LEADER|SHIFT` の両方で定義したところ、pane分割が効くようになりました。
+LEADERのキー割り当てを `LEADER` と `LEADER|SHIFT` の両方で定義したところpane分割が効くようになりました。
 
-macOSでは修飾なしで届くので、両方を定義しておけば同じ設定を共有できます。
+macOSでは修飾なしで届くので両方を定義しておけば同じ設定を共有できます。
 
 ```lua:keybinds.lua
 -- LEADER のあとに % で、tmux の prefix（Ctrl+t = \x14）付きの % を送る
@@ -147,15 +149,15 @@ macOSでは修飾なしで届くので、両方を定義しておけば同じ設
 { key = '%', mods = 'LEADER|SHIFT', action = act.SendString('\x14%') },
 ```
 
-キーがどう届いているかは、WezTermの設定に `debug_key_events = true` を一時的に入れると、ログ（`%USERPROFILE%\.local\share\wezterm\`）で確かめられます。
+キーがどう届いているかはWezTermの設定に `debug_key_events = true` を一時的に入れるとログ（`%USERPROFILE%\.local\share\wezterm\`）で確かめられます。
 
-### tmux
+### ClaudeCode上のスクロールが1行しかできない
 
 Wezterm起動時にtmuxも起動するようにしているのですが、ClaudeCodeを起動した際に画面スクロールができなくなっていました。
 
 ClaudeCodeの設定で `"tui": "default"` にすることでtmux上の履歴を遡るようにしてスクロールできるようにしました。
 
-また、マウスでスクロールできるように設定しています。
+また、マウスでスクロールできるようにも設定しています。
 
 ```bash:tmux.conf
 set-option -g mouse on
@@ -163,12 +165,15 @@ set-option -g mouse on
 
 ## まとめ
 
-WSL2にdotfilesを持ち込んだときにハマったのは、次の点でした。
+WSL2にdotfilesを持ち込んだときにハマったのは以下の点でした。
 
 - WSL2インストールにはCPUの仮想化を有効化
 - aptの通信はIPv4固定して通す
 - `~/.config` にまとめてもホーム直下から読まれるファイルにはシンボリックリンクが必要
 - macOSから持ち込んだlocaleの指定はUbuntu側で事前生成
 - WindowsのWezTermでは `Shift+記号` がSHIFT修飾付きで届く
+- ClaudeCodeはtuiをdefaultに
 
-同じようにWSL2にdotfilesを持ち込む方の参考になればうれしいです。
+WSL2に同様の環境を構築される方の参考になればうれしいです。
+
+君もイカしたTerminal環境で開発してみたイカ？🦑
