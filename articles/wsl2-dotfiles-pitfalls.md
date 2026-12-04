@@ -118,7 +118,9 @@ return config
 あわせてWezTerm起動時にtmuxも起動するようにしています。macOSでは `config.default_prog` にtmuxを指定すれば済みますが、WSLのドメインでは `config.default_prog` が使われないため、各ドメインの `default_prog` に指定する必要がありました。
 
 ```lua:wezterm.lua
-local tmux_cmd = { 'tmux', 'new-session' }
+-- wezterm.lua の一部を抜粋（wezterm と config は定義済みの前提）
+-- -u: ロケール未設定でも UTF-8 扱いにする（日本語が _ で表示されるのを防ぐ）
+local tmux_cmd = { 'tmux', '-u', 'new-session' }
 
 if wezterm.target_triple:find('windows') then
   -- WSL ドメインでは config.default_prog が使われないので、ドメインごとに指定する
@@ -129,6 +131,10 @@ if wezterm.target_triple:find('windows') then
   end
   config.wsl_domains = wsl_domains
   config.default_domain = 'WSL:Ubuntu-24.04'
+elseif wezterm.target_triple:find('darwin') then
+  -- GUI から起動した WezTerm には Homebrew の PATH が通っていないのでフルパスで指定する
+  tmux_cmd[1] = '/opt/homebrew/bin/tmux'
+  config.default_prog = tmux_cmd
 else
   config.default_prog = tmux_cmd
 end
