@@ -1,8 +1,8 @@
 ---
-title: "イカした開発環境をWSL2+dotfilesで構築したときのハマりどころ(wezterm, zsh, starship, neovim)"
+title: "イカした開発環境をWSL2 + dotfilesで構築したときのハマりどころ(WezTerm, zsh, tmux)"
 emoji: "🐙"
 type: "tech" # tech: 技術記事 / idea: アイデア
-topics: ["wsl2", "neovim", "wezterm", "tmux", "zsh"]
+topics: ["wsl2", "wezterm", "tmux", "dotfiles", "claudecode"]
 published: false
 ---
 
@@ -18,7 +18,7 @@ https://github.com/tkwsa/dotfiles
 
 ## 構成
 
-- OS: Windows+WSL2（Ubuntu 24.04）
+- OS: Windows + WSL2（Ubuntu 24.04）
 - 端末: WezTerm
 - dotfiles: macOSと共有し、WSLでは `~/.config` にclone
 - ツール管理: CLIツールとランタイムはmiseに寄せています
@@ -29,7 +29,7 @@ https://github.com/tkwsa/dotfiles
 
 初めに詰まったところはUbuntuのインストールです。
 
-powershellからインストールをしようとした際に仮想化が有効になっていないというエラーメッセージが出力され、エラーメッセージの推奨コマンドを打って再度インストールを試みてもダメでした。
+PowerShellからインストールをしようとした際に仮想化が有効になっていないというエラーメッセージが出力され、エラーメッセージの推奨コマンドを打って再度インストールを試みてもダメでした。
 
 原因はBIOSでCPUの仮想化支援機能が無効になっていたことでした。
 
@@ -39,13 +39,15 @@ powershellからインストールをしようとした際に仮想化が有効�
 
 これでUbuntuをインストールできました。
 
+インストールされたディストリビューション名は次のコマンドで確認できます（この環境では `Ubuntu-24.04`）。後のWezTermの設定で使います。
+
 ```powershell
 wsl -l -v
 ```
 
-### weztermからUbuntuに入る方法がわからない
+### WezTermからUbuntuに入る方法がわからない
 
-Ubuntuをインストールできたのでweztermを起動してみましたが、表示されたのはpowershell味溢れた画面。
+UbuntuをインストールできたのでWezTermを起動してみましたが、表示されたのはPowerShell味溢れた画面。
 
 WezTermからUbuntuを起動するには、`%USERPROFILE%\.wezterm.lua` にてUbuntuを指定する必要がありました。
 
@@ -53,18 +55,11 @@ WezTermからUbuntuを起動するには、`%USERPROFILE%\.wezterm.lua` にてUb
 local wezterm = require 'wezterm'
 local config = wezterm.config_builder()
 
-config.wsl+domains = {
-  {
-    name = 'WSL:Ubuntu',
-    distribution = 'Ubuntu',
-    default_cwd = '~',
-  }
-}
-
+-- WezTerm はインストール済みのディストリビューションを WSL:<ディストリビューション名> というドメインで自動登録する
+-- ディストリビューション名は wsl -l -v で確認した名前に合わせる
 config.default_domain = 'WSL:Ubuntu-24.04'
 
 return config
-
 ```
 
 ### aptが通信できない
@@ -85,7 +80,7 @@ echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
 
 この設定はAPTにだけ効くので、WSL2全体でIPv6を無効にする必要はありません。元に戻すときはこのファイルを削除します（`sudo rm /etc/apt/apt.conf.d/99force-ipv4`）。
 
-原因はよく調べてないですが、動いたので良し！
+原因はよく調べてないですが、IPv6側の経路がうまく通っていなかったのかもしれません。動いたので良し！
 
 ### シンボリックリンクの配置
 
@@ -99,9 +94,9 @@ dotfilesをXDG Base Directory Specification(XDG_CONFIG_HOME)に則って `~/.con
 
 リンクはセットアップスクリプトでまとめて張っています。また、`.zshenv` で `XDG_CONFIG_HOME=${HOME}/.config` を設定しています。
 
-### dotfilesのweztermの設定の読み込み方がわからない
+### dotfilesのWezTermの設定の読み込み方がわからない
 
-`~/.config` を設定したのでweztermの設定もそこを読んで欲しかったので、前述した `%USERPROFILE%\.wezterm.lua` を修正しました。
+`~/.config` を設定したのでWezTermの設定もそこを読んで欲しかったので、前述した `%USERPROFILE%\.wezterm.lua` を修正しました。
 
 ```lua:.wezterm.lua
 local wezterm = require 'wezterm'
@@ -116,6 +111,33 @@ package.path = config_dir .. '/?.lua;'
 local config = dofile(config_dir .. '/wezterm.lua')
 
 return config
+```
+
+`%USERPROFILE%\.wezterm.lua` は読み込むだけになるので、先ほど書いた `default_domain` の指定はdotfiles側の `wezterm.lua` に移しています。dotfilesはmacOSと共有しているので、Windowsのときだけ指定します（macOSにはWSLのドメインが無いため）。
+
+あわせてWezTerm起動時にtmuxも起動するようにしています。macOSでは `config.default_prog` にtmuxを指定すれば済みますが、WSLのドメインでは `config.default_prog` が使われないため、各ドメインの `default_prog` に指定する必要がありました。
+
+```lua:wezterm.lua
+-- wezterm.lua の一部を抜粋（wezterm と config は定義済みの前提）
+-- -u: ロケール未設定でも UTF-8 扱いにする（日本語が _ で表示されるのを防ぐ）
+local tmux_cmd = { 'tmux', '-u', 'new-session' }
+
+if wezterm.target_triple:find('windows') then
+  -- WSL ドメインでは config.default_prog が使われないので、ドメインごとに指定する
+  local wsl_domains = wezterm.default_wsl_domains()
+  for _, domain in ipairs(wsl_domains) do
+    domain.default_prog = tmux_cmd
+    domain.default_cwd = '~'
+  end
+  config.wsl_domains = wsl_domains
+  config.default_domain = 'WSL:Ubuntu-24.04'
+elseif wezterm.target_triple:find('darwin') then
+  -- GUI から起動した WezTerm には Homebrew の PATH が通っていないのでフルパスで指定する
+  tmux_cmd[1] = '/opt/homebrew/bin/tmux'
+  config.default_prog = tmux_cmd
+else
+  config.default_prog = tmux_cmd
+end
 ```
 
 ### localeが生成されていない
@@ -133,17 +155,19 @@ sudo locale-gen en_US.UTF-8
 
 ### tmuxのpane分割ができない
 
-tmuxのpane分割（`%` と `"`）に割り当てたLEADERのキーが効きませんでした。
+tmuxの操作はWezTermのリーダーキー（LEADER）から送っています。LEADERは `Ctrl+,` に割り当て、押したあとのキーをtmuxのprefix（ `Ctrl+t` ）付きで送る仕組みです。
+
+ところが、このうちpane分割（`%` と `"`）のキーだけが効きませんでした。
 
 原因はWindowsのWezTermでは `Shift+記号` のキーがSHIFT修飾付きで届くことでした（英字は修飾が外れて届きます）。
 
-LEADERはWezTermのリーダーキーで `Ctrl+,` に割り当て、押したあとのキーをtmuxのprefix（ `Ctrl+t` ）付きで送るようにしています。
-
-LEADERのキー割り当てを `LEADER` と `LEADER|SHIFT` の両方で定義したところpane分割が効くようになりました。
+キー割り当てを `LEADER` と `LEADER|SHIFT` の両方で定義したところpane分割が効くようになりました。
 
 macOSでは修飾なしで届くので両方を定義しておけば同じ設定を共有できます。
 
 ```lua:keybinds.lua
+-- config.keys の一部を抜粋（local act = wezterm.action が前提）
+-- " も同じように LEADER と LEADER|SHIFT の両方で定義している
 -- LEADER のあとに % で、tmux の prefix（Ctrl+t = \x14）付きの % を送る
 { key = '%', mods = 'LEADER', action = act.SendString('\x14%') },
 { key = '%', mods = 'LEADER|SHIFT', action = act.SendString('\x14%') },
@@ -151,11 +175,17 @@ macOSでは修飾なしで届くので両方を定義しておけば同じ設定
 
 キーがどう届いているかはWezTermの設定に `debug_key_events = true` を一時的に入れるとログ（`%USERPROFILE%\.local\share\wezterm\`）で確かめられます。
 
-### ClaudeCode上のスクロールが1行しかできない
+### Claude Code上のスクロールが1行しかできない
 
-Wezterm起動時にtmuxも起動するようにしているのですが、ClaudeCodeを起動した際に画面スクロールができなくなっていました。
+前述のとおりWezTerm起動時にtmuxも起動するようにしているのですが、Claude Codeを起動した際に1行しかスクロールできませんでした。
 
-ClaudeCodeの設定で `"tui": "default"` にすることでtmux上の履歴を遡るようにしてスクロールできるようにしました。
+Claude Codeの設定ファイル（`~/.claude/settings.json`）で `"tui": "default"` にすることでtmux上の履歴を遡るようにしてスクロールできるようにしました。
+
+```json:settings.json
+{
+  "tui": "default"
+}
+```
 
 また、マウスでスクロールできるようにも設定しています。
 
@@ -168,12 +198,15 @@ set-option -g mouse on
 WSL2にdotfilesを持ち込んだときにハマったのは以下の点でした。
 
 - WSL2インストールにはCPUの仮想化を有効化
+- WezTermからWSLに入るには `default_domain` を指定
 - aptの通信はIPv4固定して通す
 - `~/.config` にまとめてもホーム直下から読まれるファイルにはシンボリックリンクが必要
+- WezTermの設定は `%USERPROFILE%\.wezterm.lua` からdotfiles側を `dofile` で読み込む
+- WSLのドメインでtmuxを自動起動するにはドメインごとの `default_prog` に指定
 - macOSから持ち込んだlocaleの指定はUbuntu側で事前生成
 - WindowsのWezTermでは `Shift+記号` がSHIFT修飾付きで届く
-- ClaudeCodeはtuiをdefaultに
+- Claude Codeはtuiをdefaultに
 
 WSL2に同様の環境を構築される方の参考になればうれしいです。
 
-君もイカしたTerminal環境で開発してみたイカ？🦑
+君もイカしたTerminal環境で開発してみなイカ？🦑
