@@ -2,7 +2,7 @@
 title: "イカした開発環境をWSL2 + dotfilesで構築したときのハマりどころ(WezTerm, zsh, tmux)"
 emoji: "🐙"
 type: "tech" # tech: 技術記事 / idea: アイデア
-topics: ["wsl2", "wezterm", "tmux", "zsh", "dotfiles"]
+topics: ["wsl2", "wezterm", "tmux", "dotfiles", "claudecode"]
 published: false
 ---
 
@@ -115,9 +115,22 @@ return config
 
 `%USERPROFILE%\.wezterm.lua` は読み込むだけになるので、先ほど書いた `default_domain` の指定はdotfiles側の `wezterm.lua` に移しています。dotfilesはmacOSと共有しているので、Windowsのときだけ指定します（macOSにはWSLのドメインが無いため）。
 
+あわせてWezTerm起動時にtmuxも起動するようにしています。macOSでは `config.default_prog` にtmuxを指定すれば済みますが、WSLのドメインでは `config.default_prog` が使われないため、各ドメインの `default_prog` に指定する必要がありました。
+
 ```lua:wezterm.lua
+local tmux_cmd = { 'tmux', 'new-session' }
+
 if wezterm.target_triple:find('windows') then
+  -- WSL ドメインでは config.default_prog が使われないので、ドメインごとに指定する
+  local wsl_domains = wezterm.default_wsl_domains()
+  for _, domain in ipairs(wsl_domains) do
+    domain.default_prog = tmux_cmd
+    domain.default_cwd = '~'
+  end
+  config.wsl_domains = wsl_domains
   config.default_domain = 'WSL:Ubuntu-24.04'
+else
+  config.default_prog = tmux_cmd
 end
 ```
 
@@ -158,7 +171,7 @@ macOSでは修飾なしで届くので両方を定義しておけば同じ設定
 
 ### Claude Code上のスクロールが1行しかできない
 
-WezTerm起動時にtmuxも起動するようにしているのですが、Claude Codeを起動した際に1行しかスクロールできませんでした。
+前述のとおりWezTerm起動時にtmuxも起動するようにしているのですが、Claude Codeを起動した際に1行しかスクロールできませんでした。
 
 Claude Codeの設定ファイル（`~/.claude/settings.json`）で `"tui": "default"` にすることでtmux上の履歴を遡るようにしてスクロールできるようにしました。
 
@@ -183,6 +196,7 @@ WSL2にdotfilesを持ち込んだときにハマったのは以下の点でし�
 - aptの通信はIPv4固定して通す
 - `~/.config` にまとめてもホーム直下から読まれるファイルにはシンボリックリンクが必要
 - WezTermの設定は `%USERPROFILE%\.wezterm.lua` からdotfiles側を `dofile` で読み込む
+- WSLのドメインでtmuxを自動起動するにはドメインごとの `default_prog` に指定
 - macOSから持ち込んだlocaleの指定はUbuntu側で事前生成
 - WindowsのWezTermでは `Shift+記号` がSHIFT修飾付きで届く
 - Claude Codeはtuiをdefaultに
