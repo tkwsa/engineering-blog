@@ -11,7 +11,7 @@ This is a write-up of the problems I ran into, and how I fixed them, when I brou
 
 If you want to reuse the dotfiles you already use on macOS (or elsewhere) on WSL2, I hope this saves you from getting stuck in the same places.
 
-https://github.com/tkwsa/dotfiles
+{% github tkwsa/dotfiles no-readme %}
 
 ## Setup
 
@@ -208,4 +208,4 @@ Here is what tripped me up when bringing my dotfiles to WSL2:
 
 I hope this helps anyone setting up a similar environment on WSL2.
 
-Why not give a slick terminal setup a try yourself? 🦑
+Why not give a slick terminal setup a try yourself?
