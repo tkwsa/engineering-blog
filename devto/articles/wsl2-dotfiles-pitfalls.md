@@ -5,8 +5,6 @@ description: "What tripped me up bringing my macOS dotfiles to WSL2 with WezTerm
 tags: wsl, wezterm, tmux, dotfiles
 ---
 
-*This article was originally written in Japanese on [Zenn](https://zenn.dev/tkwsa/articles/wsl2-dotfiles-pitfalls).*
-
 ## Introduction
 
 This is a write-up of the problems I ran into, and how I fixed them, when I brought my dotfiles over to WSL2 on Windows and set up a development environment there.
