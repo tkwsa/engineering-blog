@@ -32,7 +32,7 @@ When I tried to install it from PowerShell, I got an error saying virtualization
 
 The cause was that the CPU's virtualization support was disabled in the BIOS.
 
-1. Restart Windows and open the BIOS
+1. Restart Windows and enter the BIOS/UEFI setup
 2. Enable the CPU's virtualization support
 3. Save the settings and restart
 
@@ -66,7 +66,7 @@ return config
 
 During the initial Ubuntu setup, I ran `sudo apt update` and it just hung waiting for a response.
 
-I interrupted it and reran it restricted to IPv4, and it started moving right away.
+I interrupted it and reran it restricted to IPv4, and it went through right away.
 
 ```bash
 sudo apt -o Acquire::ForceIPv4=true update
@@ -176,7 +176,7 @@ On macOS these keys arrive without the modifier, so defining both lets me share 
 
 To see how keys actually arrive, temporarily add `debug_key_events = true` to your WezTerm config and check the logs (in `%USERPROFILE%\.local\share\wezterm\`).
 
-### Claude Code only scrolled one line at a time
+### Claude Code could only scroll one line
 
 As mentioned above, WezTerm starts tmux on launch, and when I ran Claude Code inside it, I could only scroll one line.
 
@@ -204,9 +204,9 @@ Here is what tripped me up when bringing my dotfiles to WSL2:
 - Files read from the home directory need symbolic links even if everything lives in `~/.config`
 - Load the WezTerm config from your dotfiles with `dofile` in `%USERPROFILE%\.wezterm.lua`
 - To auto-start tmux in a WSL domain, set it in each domain's `default_prog`
-- Generate the locale your macOS dotfiles specify on Ubuntu beforehand
+- Pre-generate on Ubuntu the locale your macOS dotfiles expect
 - WezTerm on Windows delivers `Shift+symbol` with the SHIFT modifier
-- Set Claude Code's tui to default
+- Set Claude Code's `tui` setting to `default`
 
 I hope this helps anyone setting up a similar environment on WSL2.
 
