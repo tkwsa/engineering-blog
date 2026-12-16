@@ -49,6 +49,8 @@ tkwsa.dev はビルド時にこのリポジトリの `articles/` を取得し、
 - `published: true` の記事は `published_at` を必ず書く（Zenn は省略できるが、tkwsa.dev では日付を決められずビルドエラーになる）
 - `published_at` が未来の記事（Zenn の予約投稿）は、その時刻を過ぎてから再ビルドされるまで tkwsa.dev に出ない。定期ビルドは無いので、公開時刻を過ぎたら Actions の画面から `trigger-site-build.yml` を手動実行する
 
+`devto/articles/` の記事も tkwsa.dev の Blog 欄と RSS に出る。こちらはサイトがビルド時に DEV の API から一覧を読むので、`main` への push で動いた `publish-devto.yml` が終わったあと（途中で失敗しても、それまでに投稿した記事があるので）同じ Deploy Hook を叩いて再ビルドする。手動実行の投稿では再ビルドしないので、必要なら `trigger-site-build.yml` を手動実行する。
+
 ## DEV Community への投稿
 
 `devto/articles/*.md` を `main` で追加・変更すると、GitHub Actions（`publish-devto.yml`）が DEV の API で記事を作成・更新する（production environment の secret `DEV_API_KEY` が必要。キーは DEV の Settings → Extensions で発行する）。
