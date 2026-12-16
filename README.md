@@ -46,10 +46,10 @@ pnpm preview       # ローカルでプレビュー
 
 tkwsa.dev はビルド時にこのリポジトリの `articles/` を取得し、frontmatter から記事の一覧を作って Zenn の記事（`https://zenn.dev/tkwsa/articles/{slug}`。slug はファイル名から `.md` を除いたもの）へリンクする。本文と画像は tkwsa.dev では表示しない。`main` で `articles/` `notes/` `images/` を変更すると、GitHub Actions が Cloudflare Pages の Deploy Hook を叩いて tkwsa.dev を再ビルドする（secret `CLOUDFLARE_PAGES_DEPLOY_HOOK_URL` が必要）。`notes/` と `images/` はトリガーに残っているだけで、サイトの表示には影響しない。
 
-`devto/articles/` の記事も tkwsa.dev の Blog 欄に出る。こちらはサイトがビルド時に DEV の API から一覧を読むので、`publish-devto.yml` が `main` への push で成功したあとに同じ Deploy Hook を叩いて再ビルドする（手動実行の投稿では再ビルドしないので、必要なら `trigger-site-build.yml` を手動実行する）。
-
 - `published: true` の記事は `published_at` を必ず書く（Zenn は省略できるが、tkwsa.dev では日付を決められずビルドエラーになる）
 - `published_at` が未来の記事（Zenn の予約投稿）は、その時刻を過ぎてから再ビルドされるまで tkwsa.dev に出ない。定期ビルドは無いので、公開時刻を過ぎたら Actions の画面から `trigger-site-build.yml` を手動実行する
+
+`devto/articles/` の記事も tkwsa.dev の Blog 欄と RSS に出る。こちらはサイトがビルド時に DEV の API から一覧を読むので、`main` への push で動いた `publish-devto.yml` が終わったあと（途中で失敗しても、それまでに投稿した記事があるので）同じ Deploy Hook を叩いて再ビルドする。手動実行の投稿では再ビルドしないので、必要なら `trigger-site-build.yml` を手動実行する。
 
 ## DEV Community への投稿
 

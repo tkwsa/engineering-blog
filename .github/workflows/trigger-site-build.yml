@@ -20,11 +20,14 @@ jobs:
   trigger:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # DEV への投稿は main への push で成功したときだけ。手動実行（既定は dry run）では作り直さない
+    # DEV への投稿は main への push で動いたときだけ作り直す。手動実行（既定は dry run）では作り直さない。
+    # 投稿は 1 件ずつなので、途中で失敗してもそれまでの記事は DEV に出ている。キャンセル以外は作り直す
     if: >-
       github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push')
+      (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      (github.event.workflow_run.conclusion == 'success' ||
+      github.event.workflow_run.conclusion == 'failure'))
     # Deploy Hook の URL は production environment の secret に置いている
     environment: production
     steps:
