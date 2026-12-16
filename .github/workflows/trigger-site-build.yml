@@ -1,6 +1,7 @@
 name: Trigger tkwsa.dev build
 
-# 記事を追加・更新したら tkwsa.dev（Cloudflare Pages）を再ビルドする
+# 記事を追加・更新したら tkwsa.dev（Cloudflare Pages）を再ビルドする。
+# DEV の記事はサイトがビルド時に DEV の API から読むので、push ではなく DEV への投稿が終わってから作り直す
 on:
   push:
     branches: [main]
@@ -8,6 +9,9 @@ on:
       - "articles/**"
       - "notes/**"
       - "images/**"
+  workflow_run:
+    workflows: ["Publish to DEV Community"]
+    types: [completed]
   workflow_dispatch:
 
 permissions: {}
@@ -16,6 +20,11 @@ jobs:
   trigger:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # DEV への投稿は main への push で成功したときだけ。手動実行（既定は dry run）では作り直さない
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
     # Deploy Hook の URL は production environment の secret に置いている
     environment: production
     steps:
